@@ -14,6 +14,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",sans-serif}
 main{max-width:1200px;margin:auto;padding:16px}
 .head-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+.head-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 h1{font-size:1.5rem;margin:0}
 h2{font-size:1.1rem;margin:0 0 10px}
 .cat-bar,.color-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -57,6 +58,8 @@ textarea,input[type=text],input[type=number]{width:100%;max-width:100%;font:inhe
 .dot.red{background:var(--red)}.dot.orange{background:var(--orange)}.dot.green{background:var(--green)}
 .dot[aria-pressed=true]{outline:3px solid var(--ink)}
 button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.btn-sm{padding:4px 10px;font-size:.85rem}
+.btn-clear-all{background:var(--red)}
 .add-wrap{display:flex;gap:8px}
 .add-cat{font:inherit;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;max-width:42%}
 .add{flex:1;padding:10px;font-weight:600;border-style:dashed}
@@ -70,7 +73,10 @@ button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid va
 <main>
 <div class="head-row">
   <h1>ติดตามงาน</h1>
-  <button id="load13" style="padding:4px 10px;font-size:.85rem">โหลด 13 งานเดิม</button>
+  <div class="head-actions">
+    <button id="clearAll" class="btn-sm btn-clear-all">ลบงานทั้งหมด</button>
+    <button id="load13" class="btn-sm">โหลด 13 งานเดิม</button>
+  </div>
 </div>
 
 <!-- ส่วนที่ 1: หมวดหมู่ -->
@@ -106,34 +112,17 @@ button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid va
 <script>
 const KEY='taskflow';
 const CAT_KEY='taskflow_cats';
-const LOADED_KEY='taskflow_preset13_done_v8';
+const CLEARED_KEY='taskflow_cleared_v9';
+const LOADED_KEY='taskflow_preset13_v9';
 const DEF_CATS=['ทั่วไป','เรียน/การบ้าน','ติว/สอน','เว็บ/วิจัย','ขายของ/ธุระ'];
 
-// ล้างข้อมูลเก่าที่ค้างอยู่ใน localStorage ทุกครั้งที่เปิดเวอร์ชันนี้ครั้งแรก
-// เพื่อให้ไม่รวมงานเก่า 67 งาน หรือหมวดซ้ำๆ จากของเดิม
-let isLoaded=false;
-try{isLoaded=localStorage.getItem(LOADED_KEY)==='1'}catch(e){}
-
-let cats=[...DEF_CATS];
-let tasks=[];
-
-if(!isLoaded){
-  try{
-    localStorage.removeItem(KEY);
-    localStorage.removeItem(CAT_KEY);
-    localStorage.removeItem('taskflow_preset13_loaded');
-    localStorage.removeItem('taskflow_preset13_v5');
-    localStorage.removeItem('taskflow_preset13_v6');
-    localStorage.removeItem('taskflow_preset13_final');
-    localStorage.removeItem('taskflow_preset13_clean_v7');
-  }catch(e){}
-}else{
-  try{cats=JSON.parse(localStorage.getItem(CAT_KEY))||[...DEF_CATS]}catch(e){}
-  if(!Array.isArray(cats)||!cats.length)cats=[...DEF_CATS];
-  try{tasks=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
-}
-
+let cats=[];
+try{cats=JSON.parse(localStorage.getItem(CAT_KEY))||[]}catch(e){}
+if(!Array.isArray(cats)||!cats.length)cats=[...DEF_CATS];
 const saveCats=()=>{try{localStorage.setItem(CAT_KEY,JSON.stringify(cats))}catch(e){}};
+
+let tasks=[];
+try{tasks=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}};
 
 let activeCat='ALL';
@@ -180,7 +169,17 @@ const PRESET_13=()=>[
 ];
 
 const blank=cat=>({what:'',days:'',how:'',color:'',cat:cat||cats[0]||'ทั่วไป',done:false});
+const clearBtn=document.getElementById('clearAll');
 const loadBtn=document.getElementById('load13');
+
+let isCleared=false;
+let isLoaded=false;
+try{
+  isCleared=localStorage.getItem(CLEARED_KEY)==='1';
+  isLoaded=localStorage.getItem(LOADED_KEY)==='1';
+}catch(e){}
+
+if(isCleared&&clearBtn)clearBtn.remove();
 if(isLoaded&&loadBtn)loadBtn.remove();
 
 tasks.forEach(t=>{
@@ -377,17 +376,29 @@ document.getElementById('add').onclick=()=>{
   save();
   render();
 };
+
+if(clearBtn){
+  clearBtn.onclick=()=>{
+    tasks=[];
+    save();
+    try{localStorage.setItem(CLEARED_KEY,'1')}catch(e){}
+    clearBtn.remove();
+    render();
+  };
+}
+
 if(loadBtn){
   loadBtn.onclick=()=>{
     const p=PRESET_13();
     p.forEach(t=>setDue(t));
-    tasks=p;
+    tasks=[...tasks,...p];
     try{localStorage.setItem(LOADED_KEY,'1')}catch(e){}
     loadBtn.remove();
     save();
     render();
   };
 }
+
 render();
 setInterval(()=>{
   let colorChanged=false;
