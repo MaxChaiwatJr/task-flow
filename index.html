@@ -86,7 +86,7 @@ button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid va
 <hr class="divider">
 
 <div class="cols">
-  <!-- ส่วนที่ 3: งานทั้งหมด (กำลังดำเนินการ) -->
+  <!-- ส่วนที่ 3: งานทั้งหมด -->
   <section>
     <h2 id="h-todo"></h2>
     <div id="todo"></div>
@@ -106,17 +106,18 @@ button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid va
 <script>
 const KEY='taskflow';
 const CAT_KEY='taskflow_cats';
-const LOADED_KEY='taskflow_preset13_clean_v7';
+const LOADED_KEY='taskflow_preset13_done_v8';
 const DEF_CATS=['ทั่วไป','เรียน/การบ้าน','ติว/สอน','เว็บ/วิจัย','ขายของ/ธุระ'];
 
-// ล้างข้อมูลเก่าที่ค้างอยู่ทั้งหมดทันทีเมื่อเปิดเวอร์ชันนี้ครั้งแรก (รันครั้งเดียว)
-let isCleanBoot=false;
-try{isCleanBoot=localStorage.getItem(LOADED_KEY)==='1'}catch(e){}
+// ล้างข้อมูลเก่าที่ค้างอยู่ใน localStorage ทุกครั้งที่เปิดเวอร์ชันนี้ครั้งแรก
+// เพื่อให้ไม่รวมงานเก่า 67 งาน หรือหมวดซ้ำๆ จากของเดิม
+let isLoaded=false;
+try{isLoaded=localStorage.getItem(LOADED_KEY)==='1'}catch(e){}
 
-let cats=[];
+let cats=[...DEF_CATS];
 let tasks=[];
 
-if(!isCleanBoot){
+if(!isLoaded){
   try{
     localStorage.removeItem(KEY);
     localStorage.removeItem(CAT_KEY);
@@ -124,11 +125,10 @@ if(!isCleanBoot){
     localStorage.removeItem('taskflow_preset13_v5');
     localStorage.removeItem('taskflow_preset13_v6');
     localStorage.removeItem('taskflow_preset13_final');
+    localStorage.removeItem('taskflow_preset13_clean_v7');
   }catch(e){}
-  cats=[...DEF_CATS];
-  tasks=[];
 }else{
-  try{cats=JSON.parse(localStorage.getItem(CAT_KEY))||[]}catch(e){}
+  try{cats=JSON.parse(localStorage.getItem(CAT_KEY))||[...DEF_CATS]}catch(e){}
   if(!Array.isArray(cats)||!cats.length)cats=[...DEF_CATS];
   try{tasks=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 }
@@ -181,7 +181,7 @@ const PRESET_13=()=>[
 
 const blank=cat=>({what:'',days:'',how:'',color:'',cat:cat||cats[0]||'ทั่วไป',done:false});
 const loadBtn=document.getElementById('load13');
-if(isCleanBoot&&loadBtn)loadBtn.remove();
+if(isLoaded&&loadBtn)loadBtn.remove();
 
 tasks.forEach(t=>{
   if(!t.cat)t.cat=cats[0]||'ทั่วไป';
