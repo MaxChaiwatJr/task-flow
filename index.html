@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ติดตามงาน</title>
-<meta name="claude:search" content="เว็บเช็กลิสต์ติดตามงานสองคอลัมน์ กำลังดำเนินการและผ่านแล้ว มีกรองหมวดหมู่และสี แดง ส้ม เขียว เปลี่ยนสีอัตโนมัติตามกำหนดวัน">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#f3f5f7;--panel:#fff;--ink:#1c2430;--mute:#5b6676;--line:#c7ced8;--red:#ffd9d9;--orange:#ffe4c4;--green:#d5f2d6;--overdue:#d91c1c;--overdue-bg:#fff1f1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -14,12 +13,10 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",sans-serif}
 main{max-width:1200px;margin:auto;padding:16px}
-.head-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.head-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
 h1{font-size:1.5rem;margin:0}
 h2{font-size:1.1rem;margin:0 0 10px}
-.filter-group{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
 .cat-bar,.color-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.bar-label{font-size:.85rem;font-weight:700;color:var(--mute);margin-right:2px}
 .cat-pill,.color-pill{padding:5px 12px;border-radius:999px;font-size:.9rem;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .cat-pill.active,.color-pill.active{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .color-pill.red{background:var(--red);color:var(--ink)}
@@ -33,6 +30,7 @@ h2{font-size:1.1rem;margin:0 0 10px}
 .cat-add{display:inline-flex;gap:4px;align-items:center}
 .cat-add input{width:130px;padding:4px 10px;border-radius:999px;font-size:.88rem}
 .cat-add button{padding:4px 10px;border-radius:999px;font-size:.88rem;font-weight:600}
+hr.divider{border:0;border-top:2px solid var(--line);margin:12px 0}
 .cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
 section{border-top:4px solid var(--ink);padding-top:10px}
@@ -74,38 +72,70 @@ button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid va
   <h1>ติดตามงาน</h1>
   <button id="load13" style="padding:4px 10px;font-size:.85rem">โหลด 13 งานเดิม</button>
 </div>
-<div class="filter-group">
-  <div class="cat-bar" id="cat-bar"></div>
-  <div class="color-bar" id="color-bar"></div>
-</div>
+
+<!-- ส่วนที่ 1: หมวดหมู่ -->
+<div class="cat-bar" id="cat-bar"></div>
+
+<!-- เส้นคั่น 1 -->
+<hr class="divider">
+
+<!-- ส่วนที่ 2: ปุ่มสี แดง ส้ม เขียว -->
+<div class="color-bar" id="color-bar"></div>
+
+<!-- เส้นคั่น 2 -->
+<hr class="divider">
+
 <div class="cols">
-<section>
-<h2 id="h-todo"></h2>
-<div id="todo"></div>
-<div class="add-wrap">
-  <select class="add-cat" id="add-cat" aria-label="เลือกหมวดหมู่"></select>
-  <button class="add" id="add">+ เพิ่มงาน</button>
-</div>
-</section>
-<section>
-<h2 id="h-done"></h2>
-<div id="done"></div>
-</section>
+  <!-- ส่วนที่ 3: งานทั้งหมด (กำลังดำเนินการ) -->
+  <section>
+    <h2 id="h-todo"></h2>
+    <div id="todo"></div>
+    <div class="add-wrap">
+      <select class="add-cat" id="add-cat" aria-label="เลือกหมวดหมู่"></select>
+      <button class="add" id="add">+ เพิ่มงาน</button>
+    </div>
+  </section>
+
+  <!-- ส่วนที่ 4: เส้นคั่นด้านบน + งานที่ผ่านแล้ว -->
+  <section>
+    <h2 id="h-done"></h2>
+    <div id="done"></div>
+  </section>
 </div>
 </main>
 <script>
 const KEY='taskflow';
 const CAT_KEY='taskflow_cats';
-const LOADED_KEY='taskflow_preset13_final';
+const LOADED_KEY='taskflow_preset13_clean_v7';
 const DEF_CATS=['ทั่วไป','เรียน/การบ้าน','ติว/สอน','เว็บ/วิจัย','ขายของ/ธุระ'];
 
-let cats=[];
-try{cats=JSON.parse(localStorage.getItem(CAT_KEY))||[]}catch(e){}
-if(!Array.isArray(cats)||!cats.length)cats=[...DEF_CATS];
-const saveCats=()=>{try{localStorage.setItem(CAT_KEY,JSON.stringify(cats))}catch(e){}};
+// ล้างข้อมูลเก่าที่ค้างอยู่ทั้งหมดทันทีเมื่อเปิดเวอร์ชันนี้ครั้งแรก (รันครั้งเดียว)
+let isCleanBoot=false;
+try{isCleanBoot=localStorage.getItem(LOADED_KEY)==='1'}catch(e){}
 
+let cats=[];
 let tasks=[];
-try{tasks=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+
+if(!isCleanBoot){
+  try{
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(CAT_KEY);
+    localStorage.removeItem('taskflow_preset13_loaded');
+    localStorage.removeItem('taskflow_preset13_v5');
+    localStorage.removeItem('taskflow_preset13_v6');
+    localStorage.removeItem('taskflow_preset13_final');
+  }catch(e){}
+  cats=[...DEF_CATS];
+  tasks=[];
+}else{
+  try{cats=JSON.parse(localStorage.getItem(CAT_KEY))||[]}catch(e){}
+  if(!Array.isArray(cats)||!cats.length)cats=[...DEF_CATS];
+  try{tasks=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+}
+
+const saveCats=()=>{try{localStorage.setItem(CAT_KEY,JSON.stringify(cats))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}};
+
 let activeCat='ALL';
 let activeColor='ALL';
 
@@ -151,15 +181,7 @@ const PRESET_13=()=>[
 
 const blank=cat=>({what:'',days:'',how:'',color:'',cat:cat||cats[0]||'ทั่วไป',done:false});
 const loadBtn=document.getElementById('load13');
-let isLoaded=false;
-try{isLoaded=localStorage.getItem(LOADED_KEY)==='1'}catch(e){}
-
-if(!tasks.length&&!isLoaded){
-  tasks=PRESET_13();
-  isLoaded=true;
-  try{localStorage.setItem(LOADED_KEY,'1')}catch(e){}
-}
-if(isLoaded&&loadBtn)loadBtn.remove();
+if(isCleanBoot&&loadBtn)loadBtn.remove();
 
 tasks.forEach(t=>{
   if(!t.cat)t.cat=cats[0]||'ทั่วไป';
@@ -168,7 +190,6 @@ tasks.forEach(t=>{
   else if(!t.done&&t.due!=null)autoColorByDue(t);
 });
 saveCats();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}};
 save();
 
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
@@ -213,7 +234,6 @@ function renderCatBar(){
   const bar=document.getElementById('cat-bar');
   const todo=tasks.filter(t=>!t.done);
   const pills=[
-    el('span',{className:'bar-label',textContent:'หมวด:'}),
     el('button',{className:'cat-pill'+(activeCat==='ALL'?' active':''),textContent:`ทั้งหมด (${todo.length})`,onclick:()=>{activeCat='ALL';render()}}),
     ...cats.map(c=>{
       const cnt=todo.filter(t=>t.cat===c).length;
@@ -251,10 +271,10 @@ function renderColorBar(){
   const bar=document.getElementById('color-bar');
   const byCatTodo=tasks.filter(t=>!t.done&&(activeCat==='ALL'||t.cat===activeCat));
   const items=[
-    ['ALL','ทั้งหมด',null],
-    ['red','แดง (วันนี้ / เลยกำหนด)','red'],
-    ['orange','ส้ม (2-3 วัน)','orange'],
-    ['green','เขียว (มากกว่า 3 วัน)','green'],
+    ['ALL','ทุกสี',null],
+    ['red','แดง','red'],
+    ['orange','ส้ม','orange'],
+    ['green','เขียว','green'],
     ['','ไม่มีสี','none']
   ];
   const pills=items.map(([val,label,sw])=>{
@@ -267,7 +287,7 @@ function renderColorBar(){
       onclick:()=>{activeColor=val;render()}
     },...kids);
   });
-  bar.replaceChildren(el('span',{className:'bar-label',textContent:'สี:'}),...pills);
+  bar.replaceChildren(...pills);
 }
 
 function card(t){
@@ -342,7 +362,7 @@ function render(){
   if(activeCat!=='ALL')tags.push(activeCat);
   if(activeColor!=='ALL')tags.push(colorNames[activeColor]);
   const suffix=tags.length?` · ${tags.join(' / ')}`:'';
-  for(const [id,done,title,empty] of [['todo',false,'กำลังดำเนินการ','ยังไม่มีงาน กด “+ เพิ่มงาน” ได้เลย'],['done',true,'ผ่านแล้ว','ติ๊กถูกงานไหน งานนั้นจะมาอยู่ที่นี่']]){
+  for(const [id,done,title,empty] of [['todo',false,'งานทั้งหมด','ยังไม่มีงาน กด “+ เพิ่มงาน” ได้เลย'],['done',true,'งานที่ผ่านแล้ว','ติ๊กถูกงานไหน งานนั้นจะมาอยู่ที่นี่']]){
     const list=filterList(tasks.filter(t=>t.done===done));
     document.getElementById('h-'+id).textContent=`${title}${suffix} (${list.length})`;
     document.getElementById(id).replaceChildren(...(list.length?list.map(card):[el('p',{className:'empty',textContent:empty})]));
@@ -361,7 +381,7 @@ if(loadBtn){
   loadBtn.onclick=()=>{
     const p=PRESET_13();
     p.forEach(t=>setDue(t));
-    tasks=[...tasks,...p];
+    tasks=p;
     try{localStorage.setItem(LOADED_KEY,'1')}catch(e){}
     loadBtn.remove();
     save();
