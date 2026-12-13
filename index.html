@@ -1,152 +1,29 @@
-<!doctype html>
-<html lang="th">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ติดตามงาน</title>
-<meta name="claude:search" content="เว็บเช็กลิสต์ติดตามงานสองคอลัมน์ กำลังดำเนินการและผ่านแล้ว แต่ละงานกรอกว่าทำอะไร จำนวนวันใต้ลูกศร และดำเนินการอย่างไร เลือกสีอ่อนได้ ติ๊กถูกเพื่อย้ายงาน">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light;--bg:#f3f5f7;--panel:#fff;--ink:#1c2430;--mute:#5b6676;--line:#c7ced8;--red:#ffd9d9;--orange:#ffe4c4;--green:#d5f2d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14181e;--panel:#1d232c;--ink:#e8ecf2;--mute:#9da8b8;--line:#3a4453;--red:#5a2e33;--orange:#5c4024;--green:#274a31}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#14181e;--panel:#1d232c;--ink:#e8ecf2;--mute:#9da8b8;--line:#3a4453;--red:#5a2e33;--orange:#5c4024;--green:#274a31}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",sans-serif}
-main{max-width:1200px;margin:auto;padding:16px}
-h1{font-size:1.5rem;margin:0 0 12px}
-h2{font-size:1.1rem;margin:0 0 10px}
-.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
-@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
-section{border-top:4px solid var(--ink);padding-top:10px}
-.task{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
-.task.red{background:var(--red)}.task.orange{background:var(--orange)}.task.green{background:var(--green)}
-.flow{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(105px,.55fr) minmax(0,1.25fr);gap:8px;align-items:stretch}
-.flow>textarea{height:100%;min-height:190px;resize:vertical;overflow-y:auto;line-height:1.5}
-textarea,input[type=text],input[type=number]{width:100%;max-width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
-.arrow{display:flex;flex-direction:column;justify-content:center;text-align:center;min-width:0}
-.arrow i{display:block;height:2px;background:var(--ink);margin:14px 10px 12px 4px;position:relative}
-.arrow i::after{content:"";position:absolute;right:-6px;top:-5px;border-left:10px solid var(--ink);border-top:6px solid transparent;border-bottom:6px solid transparent}
-.arrow input{text-align:center}
-.arrow select{width:100%;font:inherit;font-size:.9rem;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 2px;margin-top:4px}
-.arrow small{display:block;font-weight:600;margin:4px 0;overflow-wrap:anywhere}
-.arrow button{font-size:.85rem;padding:3px 8px;margin-top:2px}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
-.bar label{display:flex;gap:6px;align-items:center;font-weight:600;cursor:pointer;margin-right:auto}
-.bar input[type=checkbox]{width:22px;height:22px}
-.dot{width:28px;height:28px;border-radius:50%;border:1px solid var(--mute);cursor:pointer;background:var(--panel)}
-.dot.red{background:var(--red)}.dot.orange{background:var(--orange)}.dot.green{background:var(--green)}
-.dot[aria-pressed=true]{outline:3px solid var(--ink)}
-button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:pointer}
-.add{width:100%;padding:10px;font-weight:600;border-style:dashed}
-.del{padding:2px 10px}
-.del.sure{background:var(--red)}
-.done p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.empty{color:var(--mute)}
-</style>
-</head>
-<body>
-<main>
-<h1>ติดตามงาน</h1>
-<div class="cols">
-<section>
-<h2 id="h-todo"></h2>
-<div id="todo"></div>
-<button class="add" id="add">+ เพิ่มงาน</button>
-</section>
-<section>
-<h2 id="h-done"></h2>
-<div id="done"></div>
-</section>
-</div>
-</main>
-<script>
-const KEY='taskflow';
-let tasks=[];
-try{tasks=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
-const blank=()=>({what:'',days:'',how:'',color:'',done:false});
-if(!tasks.length)tasks=[blank()];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}};
-const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
-function autoGrow(ta){
-  ta.style.height='auto';
-  ta.style.height=Math.max(190,ta.scrollHeight)+'px';
-}
-function field(t,key,tag,props){
-  const n=el(tag,props);
-  n.value=t[key];
-  if(tag==='textarea')requestAnimationFrame(()=>autoGrow(n));
-  n.oninput=()=>{
-    t[key]=n.value;
-    if(tag==='textarea')autoGrow(n);
-    save();
-  };
-  return n;
-}
-const WD=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
-const wday=n=>new Date(n*864e5).getUTCDay();
-const now6=()=>new Date(Date.now()-6*36e5);
-const hoursLeft=()=>{const d=now6();return Math.ceil((new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,6)-Date.now())/36e5)};
-const today=()=>{const d=now6();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5};
-const setDue=t=>{if(t.days==='')delete t.due;else t.due=today()+Number(t.days)};
-function left(t){
-  if(t.due==null)return 'จำนวนวัน';
-  const n=t.due-today();
-  const name='วัน'+WD[wday(t.due)];
-  return n>0?`${name} เหลือ ${n} วัน`:n===0?`ภายในวันนี้ เหลือ ${hoursLeft()} ชม.`:`${name} เกินกำหนด ${-n} วัน`;
-}
-tasks.forEach(t=>{if(t.days!==''&&t.due==null)setDue(t)});
-save();
-function card(t){
-  const box=el('input',{type:'checkbox',checked:t.done});
-  box.onchange=()=>{t.done=box.checked;save();render()};
-  const del=el('button',{className:'del',textContent:'ลบ'});
-  del.onclick=()=>{
-    if(!del.classList.contains('sure')){del.classList.add('sure');del.textContent='กดอีกครั้งเพื่อลบ';return}
-    tasks.splice(tasks.indexOf(t),1);save();render();
-  };
-  const c=el('div',{className:'task '+t.color+(t.done?' done':'')});
-  const bar=el('div',{className:'bar'},el('label',{},box,t.done?'ผ่านแล้ว':'ติ๊กเมื่อผ่าน'));
-  if(t.done){
-    c.append(el('p',{textContent:`1. ${t.what||'-'}\n2. ${t.due==null?'-':'กำหนดวัน'+WD[wday(t.due)]}\n3. ${t.how||'-'}`}));
-  }else{
-    const status=el('small',{className:'left',textContent:left(t)});
-    status.task=t;
-    const days=field(t,'days','input',{type:'number',min:0,placeholder:'2. วัน'});
-    const sel=el('select',{},el('option',{value:'',textContent:'เลือกวัน'}),...[1,2,3,4,5,6,0].map(i=>el('option',{value:i,textContent:'วัน'+WD[i]})));
-    sel.setAttribute('aria-label','กำหนดเสร็จวันไหน');
-    const sync=()=>{const n=t.due-today();sel.value=n>=0&&n<7?wday(t.due):'';status.textContent=left(t);save()};
-    sel.onchange=()=>{if(sel.value==='')return;t.days=days.value=String((sel.value-wday(today())+7)%7);setDue(t);sync()};
-    days.oninput=()=>{t.days=days.value;setDue(t);sync()};
-    sync();
-    const now=el('button',{textContent:'ภายในวันนี้'});
-    now.onclick=()=>{t.days=days.value='0';setDue(t);sync()};
-    c.append(el('div',{className:'flow'},
-      field(t,'what','textarea',{placeholder:'1. ทำอะไร'}),
-      el('div',{className:'arrow'},el('i'),days,sel,status,now),
-      field(t,'how','textarea',{placeholder:'3. ดำเนินการอย่างไร'})));
-    for(const [v,name] of [['','ไม่มีสี'],['red','แดงอ่อน'],['orange','ส้มอ่อน'],['green','เขียวอ่อน']]){
-      const d=el('button',{className:'dot '+v,title:name});
-      d.setAttribute('aria-label',name);
-      d.setAttribute('aria-pressed',t.color===v);
-      d.onclick=()=>{t.color=v;save();render()};
-      bar.append(d);
-    }
+document.getElementById('add-cat-btn').onclick=()=>{
+  const inp=document.getElementById('new-cat-name');
+  const name=inp.value.trim();
+  if(!name)return;
+  if(!cats.includes(name)){
+    cats.push(name);
+    saveCats();
   }
-  bar.append(del);
-  c.append(bar);
-  return c;
-}
-function render(){
-  for(const [id,done,title,empty] of [['todo',false,'กำลังดำเนินการ','ยังไม่มีงาน กด “เพิ่มงาน” ได้เลย'],['done',true,'ผ่านแล้ว','ติ๊กถูกงานไหน งานนั้นจะมาอยู่ที่นี่']]){
-    const list=tasks.filter(t=>t.done===done);
-    document.getElementById('h-'+id).textContent=`${title} (${list.length})`;
-    document.getElementById(id).replaceChildren(...(list.length?list.map(card):[el('p',{className:'empty',textContent:empty})]));
-  }
-}
-document.getElementById('add').onclick=()=>{tasks.push(blank());save();render()};
+  activeCat=name;
+  inp.value='';
+  render();
+};
+document.getElementById('new-cat-name').onkeydown=e=>{
+  if(e.key==='Enter')document.getElementById('add-cat-btn').click();
+};
+
+document.getElementById('restore-btn').onclick=()=>{
+  const preset=PRESET_13();
+  preset.forEach(t=>setDue(t));
+  tasks=[...tasks,...preset];
+  save();
+  render();
+};
+
 render();
-setInterval(()=>document.querySelectorAll('.left').forEach(n=>n.textContent=left(n.task)),60000);
+setInterval(()=>document.querySelectorAll('.left').forEach(n=>updateStatusEl(n,n.task)),60000);
 </script>
 </body>
 </html>
