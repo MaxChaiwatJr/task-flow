@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ติดตามงาน</title>
-<meta name="claude:search" content="เว็บเช็กลิสต์ติดตามงานสองคอลัมน์ กำลังดำเนินการและผ่านแล้ว แต่ละงานกรอกว่าทำอะไร จำนวนวันใต้ลูกศร และดำเนินการอย่างไร เลือกสีอ่อนได้ ติ๊กถูกเพื่อย้ายงาน">
+<meta name="claude:search" content="เว็บเช็กลิสต์ติดตามงานสองคอลัมน์ กำลังดำเนินการและผ่านแล้ว มีกรองหมวดหมู่และสี แดง ส้ม เขียว เปลี่ยนสีอัตโนมัติตามกำหนดวัน">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#f3f5f7;--panel:#fff;--ink:#1c2430;--mute:#5b6676;--line:#c7ced8;--red:#ffd9d9;--orange:#ffe4c4;--green:#d5f2d6;--overdue:#d91c1c;--overdue-bg:#fff1f1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -17,9 +17,17 @@ main{max-width:1200px;margin:auto;padding:16px}
 .head-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
 h1{font-size:1.5rem;margin:0}
 h2{font-size:1.1rem;margin:0 0 10px}
-.cat-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
-.cat-pill{padding:5px 12px;border-radius:999px;font-size:.9rem;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
-.cat-pill.active{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.filter-group{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.cat-bar,.color-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar-label{font-size:.85rem;font-weight:700;color:var(--mute);margin-right:2px}
+.cat-pill,.color-pill{padding:5px 12px;border-radius:999px;font-size:.9rem;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.cat-pill.active,.color-pill.active{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.color-pill.red{background:var(--red);color:var(--ink)}
+.color-pill.orange{background:var(--orange);color:var(--ink)}
+.color-pill.green{background:var(--green);color:var(--ink)}
+.color-pill.active.red,.color-pill.active.orange,.color-pill.active.green{outline:2.5px solid var(--ink);border-color:var(--ink)}
+.swatch{width:12px;height:12px;border-radius:50%;border:1px solid var(--ink);display:inline-block}
+.swatch.red{background:#ff6b6b}.swatch.orange{background:#ffa94d}.swatch.green{background:#51cf66}.swatch.none{background:var(--panel)}
 .cat-pill .x{font-size:.8rem;opacity:.75;padding-left:2px}
 .cat-pill .x:hover{opacity:1;color:var(--overdue)}
 .cat-add{display:inline-flex;gap:4px;align-items:center}
@@ -28,7 +36,7 @@ h2{font-size:1.1rem;margin:0 0 10px}
 .cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
 section{border-top:4px solid var(--ink);padding-top:10px}
-.task{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.task{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;transition:background .15s}
 .task.red{background:var(--red)}.task.orange{background:var(--orange)}.task.green{background:var(--green)}
 .flow{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(110px,.55fr) minmax(0,1.25fr);gap:8px;align-items:stretch}
 .flow>textarea{height:100%;min-height:190px;resize:vertical;overflow-y:auto;line-height:1.5}
@@ -66,7 +74,10 @@ button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid va
   <h1>ติดตามงาน</h1>
   <button id="load13" style="padding:4px 10px;font-size:.85rem">โหลด 13 งานเดิม</button>
 </div>
-<div class="cat-bar" id="cat-bar"></div>
+<div class="filter-group">
+  <div class="cat-bar" id="cat-bar"></div>
+  <div class="color-bar" id="color-bar"></div>
+</div>
 <div class="cols">
 <section>
 <h2 id="h-todo"></h2>
@@ -85,7 +96,7 @@ button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid va
 <script>
 const KEY='taskflow';
 const CAT_KEY='taskflow_cats';
-const LOADED_KEY='taskflow_preset13_v5';
+const LOADED_KEY='taskflow_preset13_final';
 const DEF_CATS=['ทั่วไป','เรียน/การบ้าน','ติว/สอน','เว็บ/วิจัย','ขายของ/ธุระ'];
 
 let cats=[];
@@ -96,6 +107,7 @@ const saveCats=()=>{try{localStorage.setItem(CAT_KEY,JSON.stringify(cats))}catch
 let tasks=[];
 try{tasks=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 let activeCat='ALL';
+let activeColor='ALL';
 
 const WD=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
 const wday=n=>new Date(n*864e5).getUTCDay();
@@ -103,7 +115,23 @@ const now6=()=>new Date(Date.now()-6*36e5);
 const dueEndMs=dueDay=>Date.UTC(1970,0,1+dueDay,6)-7*36e5;
 const hoursLeft=()=>{const d=now6();return Math.ceil((new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,6)-Date.now())/36e5)};
 const today=()=>{const d=now6();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5};
-const setDue=t=>{if(t.days==='')delete t.due;else t.due=today()+Number(t.days)};
+
+function autoColorByDue(t){
+  if(t.due==null)return;
+  const n=t.due-today();
+  if(n<=0)t.color='red';
+  else if(n<=3)t.color='orange';
+  else t.color='green';
+}
+
+const setDue=t=>{
+  if(t.days===''){
+    delete t.due;
+  }else{
+    t.due=today()+Number(t.days);
+    autoColorByDue(t);
+  }
+};
 
 const PRESET_13=()=>[
   {what:'Emag สอนบังวันอังคาร',days:'0',how:'ติดต่อบัง',color:'',cat:'ติว/สอน',done:false},
@@ -137,6 +165,7 @@ tasks.forEach(t=>{
   if(!t.cat)t.cat=cats[0]||'ทั่วไป';
   if(!cats.includes(t.cat))cats.push(t.cat);
   if(t.days!==''&&t.due==null)setDue(t);
+  else if(!t.done&&t.due!=null)autoColorByDue(t);
 });
 saveCats();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}};
@@ -184,6 +213,7 @@ function renderCatBar(){
   const bar=document.getElementById('cat-bar');
   const todo=tasks.filter(t=>!t.done);
   const pills=[
+    el('span',{className:'bar-label',textContent:'หมวด:'}),
     el('button',{className:'cat-pill'+(activeCat==='ALL'?' active':''),textContent:`ทั้งหมด (${todo.length})`,onclick:()=>{activeCat='ALL';render()}}),
     ...cats.map(c=>{
       const cnt=todo.filter(t=>t.cat===c).length;
@@ -217,6 +247,29 @@ function renderCatBar(){
   addCat.value=activeCat!=='ALL'&&cats.includes(activeCat)?activeCat:(cats.includes(prev)?prev:cats[0]);
 }
 
+function renderColorBar(){
+  const bar=document.getElementById('color-bar');
+  const byCatTodo=tasks.filter(t=>!t.done&&(activeCat==='ALL'||t.cat===activeCat));
+  const items=[
+    ['ALL','ทั้งหมด',null],
+    ['red','แดง (วันนี้ / เลยกำหนด)','red'],
+    ['orange','ส้ม (2-3 วัน)','orange'],
+    ['green','เขียว (มากกว่า 3 วัน)','green'],
+    ['','ไม่มีสี','none']
+  ];
+  const pills=items.map(([val,label,sw])=>{
+    const cnt=val==='ALL'?byCatTodo.length:byCatTodo.filter(t=>(t.color||'')===val).length;
+    const kids=[];
+    if(sw)kids.push(el('i',{className:'swatch '+sw}));
+    kids.push(document.createTextNode(`${label} (${cnt})`));
+    return el('button',{
+      className:'color-pill '+(val||'')+(activeColor===val?' active':''),
+      onclick:()=>{activeColor=val;render()}
+    },...kids);
+  });
+  bar.replaceChildren(el('span',{className:'bar-label',textContent:'สี:'}),...pills);
+}
+
 function card(t){
   const box=el('input',{type:'checkbox',checked:t.done});
   box.onchange=()=>{t.done=box.checked;save();render()};
@@ -238,12 +291,23 @@ function card(t){
     const days=field(t,'days','input',{type:'number',placeholder:'2. วัน'});
     const sel=el('select',{},el('option',{value:'',textContent:'เลือกวัน'}),...[1,2,3,4,5,6,0].map(i=>el('option',{value:i,textContent:'วัน'+WD[i]})));
     sel.setAttribute('aria-label','กำหนดเสร็จวันไหน');
-    const sync=()=>{const n=t.due-today();sel.value=n>=0&&n<7?wday(t.due):'';setStatus(status,t);save()};
-    sel.onchange=()=>{if(sel.value==='')return;t.days=days.value=String((sel.value-wday(today())+7)%7);setDue(t);sync()};
-    days.oninput=()=>{t.days=days.value;setDue(t);sync()};
-    sync();
+    const dots=[];
+    const applyCardColor=()=>{
+      c.className='task '+t.color;
+      dots.forEach(([v,d])=>d.setAttribute('aria-pressed',t.color===v));
+    };
+    const sync=(reRenderFilter=false)=>{
+      const n=t.due-today();
+      sel.value=n>=0&&n<7?wday(t.due):'';
+      setStatus(status,t);
+      applyCardColor();
+      save();
+      if(reRenderFilter)render();
+    };
+    sel.onchange=()=>{if(sel.value==='')return;t.days=days.value=String((sel.value-wday(today())+7)%7);setDue(t);sync(true)};
+    days.oninput=()=>{t.days=days.value;setDue(t);sync(true)};
     const now=el('button',{textContent:'ภายในวันนี้'});
-    now.onclick=()=>{t.days=days.value='0';setDue(t);sync()};
+    now.onclick=()=>{t.days=days.value='0';setDue(t);sync(true)};
     c.append(el('div',{className:'flow'},
       field(t,'what','textarea',{placeholder:'1. ทำอะไร'}),
       el('div',{className:'arrow'},el('i'),days,sel,status,now),
@@ -259,8 +323,10 @@ function card(t){
       d.setAttribute('aria-label',name);
       d.setAttribute('aria-pressed',t.color===v);
       d.onclick=()=>{t.color=v;save();render()};
+      dots.push([v,d]);
       bar.append(d);
     }
+    sync(false);
   }
   bar.append(del);
   c.append(bar);
@@ -269,18 +335,25 @@ function card(t){
 
 function render(){
   renderCatBar();
-  const byCat=list=>activeCat==='ALL'?list:list.filter(t=>t.cat===activeCat);
-  const tag=activeCat==='ALL'?'':` · ${activeCat}`;
+  renderColorBar();
+  const filterList=list=>list.filter(t=>(activeCat==='ALL'||t.cat===activeCat)&&(activeColor==='ALL'||(t.color||'')===activeColor));
+  const colorNames={red:'แดง',orange:'ส้ม',green:'เขียว','':'ไม่มีสี'};
+  const tags=[];
+  if(activeCat!=='ALL')tags.push(activeCat);
+  if(activeColor!=='ALL')tags.push(colorNames[activeColor]);
+  const suffix=tags.length?` · ${tags.join(' / ')}`:'';
   for(const [id,done,title,empty] of [['todo',false,'กำลังดำเนินการ','ยังไม่มีงาน กด “+ เพิ่มงาน” ได้เลย'],['done',true,'ผ่านแล้ว','ติ๊กถูกงานไหน งานนั้นจะมาอยู่ที่นี่']]){
-    const list=byCat(tasks.filter(t=>t.done===done));
-    document.getElementById('h-'+id).textContent=`${title}${tag} (${list.length})`;
+    const list=filterList(tasks.filter(t=>t.done===done));
+    document.getElementById('h-'+id).textContent=`${title}${suffix} (${list.length})`;
     document.getElementById(id).replaceChildren(...(list.length?list.map(card):[el('p',{className:'empty',textContent:empty})]));
   }
 }
 
 document.getElementById('add').onclick=()=>{
   const chosen=document.getElementById('add-cat').value||cats[0];
-  tasks.push(blank(chosen));
+  const item=blank(chosen);
+  if(activeColor!=='ALL')item.color=activeColor;
+  tasks.push(item);
   save();
   render();
 };
@@ -296,7 +369,22 @@ if(loadBtn){
   };
 }
 render();
-setInterval(()=>document.querySelectorAll('.left').forEach(n=>setStatus(n,n.task)),60000);
+setInterval(()=>{
+  let colorChanged=false;
+  tasks.forEach(t=>{
+    if(!t.done&&t.due!=null){
+      const prev=t.color;
+      autoColorByDue(t);
+      if(prev!==t.color)colorChanged=true;
+    }
+  });
+  if(colorChanged){
+    save();
+    render();
+  }else{
+    document.querySelectorAll('.left').forEach(n=>setStatus(n,n.task));
+  }
+},60000);
 </script>
 </body>
 </html>
